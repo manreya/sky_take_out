@@ -23,5 +23,6 @@ public class MessageConstant {
     public static final String DISH_BE_RELATED_BY_SETMEAL = "当前菜品关联了套餐,不能删除";
     public static final String ORDER_STATUS_ERROR = "订单状态错误";
     public static final String ORDER_NOT_FOUND = "订单不存在";
-
+    public static final String ID_NUMBER_ERROR = "身份证号码格式错误";
+    public static final String PHONE_ERROR ="手机号码格式不正确";
 }

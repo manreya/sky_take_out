@@ -18,4 +18,9 @@ public interface EmployeeService {
 
     PageResult pageQuery(Integer page, Integer pageSize, String name);
 
+    void updateStatus(Integer status, Long id);
+
+    void update(EmployeeDTO employeeDTO);
+
+    Employee getById(Long id);
 }

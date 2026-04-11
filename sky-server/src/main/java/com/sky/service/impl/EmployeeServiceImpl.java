@@ -10,6 +10,7 @@ import com.sky.dto.EmployeeLoginDTO;
 import com.sky.entity.Employee;
 import com.sky.exception.AccountLockedException;
 import com.sky.exception.AccountNotFoundException;
+import com.sky.exception.BaseException;
 import com.sky.exception.PasswordErrorException;
 import com.sky.mapper.EmployeeMapper;
 import com.sky.result.PageResult;
@@ -82,6 +83,15 @@ public class EmployeeServiceImpl implements EmployeeService {
         //从ThreadLocal取得当前登录用户的id
         Long id = BaseContext.getCurrentId();
         employee.setCreateUser(id);
+        //对身份证号进行检验
+        if (!isValidIdNumber(employeeDTO.getIdNumber())) {
+            throw new BaseException(MessageConstant.ID_NUMBER_ERROR);
+        }
+        //对手机号进行检验
+        if (!isValidPhoneNumber(employeeDTO.getPhone())) {
+            throw new BaseException(MessageConstant.PHONE_ERROR);
+        }
+
 
         employeeMapper.add(employee);
     }
@@ -96,5 +106,115 @@ public class EmployeeServiceImpl implements EmployeeService {
         return new PageResult( p.getTotal(), p.getResult());
     }
 
+    @Override
+    public void updateStatus(Integer status, Long id) {
+        employeeMapper.updateStatus(status, id);
+    }
+
+    @Override
+    public void update(EmployeeDTO employeeDTO) {
+        Employee employee = new Employee();
+        //将DTO对象属性值复制到实体对象中
+        BeanUtils.copyProperties(employeeDTO, employee);
+        employee.setUpdateTime(LocalDateTime.now());
+        employee.setUpdateUser(BaseContext.getCurrentId());
+        //对身份证号进行检验
+        if (!isValidIdNumber(employeeDTO.getIdNumber())) {
+            throw new BaseException(MessageConstant.ID_NUMBER_ERROR);
+        }
+        //对手机号进行检验
+        if (!isValidPhoneNumber(employeeDTO.getPhone())) {
+            throw new BaseException(MessageConstant.PHONE_ERROR);
+        }
+
+        employeeMapper.update(employee);
+    }
+
+    @Override
+    public Employee getById(Long id) {
+        return employeeMapper.getById(id);
+    }
+
+    /**
+     * 验证身份证号格式是否正确
+     * @param idNumber 身份证号
+     * @return true-格式正确, false-格式错误
+     */
+    private boolean isValidIdNumber(String idNumber) {
+        // 1. 基本非空校验
+        if (idNumber == null || idNumber.isEmpty()) {
+            return false;
+        }
+
+        // 2. 长度校验(15位或18位)
+        if (idNumber.length() != 15 && idNumber.length() != 18) {
+            return false;
+        }
+
+        // 3. 正则表达式校验
+        // 18位身份证: 前17位为数字,最后一位为数字或X/x
+        // 15位身份证: 全部为数字
+        String regex = "(^[1-9]\\d{5}(18|19|20)\\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\\d|3[01])\\d{3}[\\dXx]$)|" +
+                "(^[1-9]\\d{5}\\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\\d|3[01])\\d{3}$)";
+
+        if (!idNumber.matches(regex)) {
+            return false;
+        }
+
+        // 4. 18位身份证需要验证校验码
+        if (idNumber.length() == 18) {
+            return validateIdCard18(idNumber);
+        }
+
+        return true;
+    }
+
+    /**
+     * 验证18位身份证号的校验码
+     * @param idCard 18位身份证号
+     * @return true-校验通过, false-校验失败
+     */
+    private boolean validateIdCard18(String idCard) {
+        // 加权因子
+        int[] weightFactor = {7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2};
+        // 校验码对应值
+        char[] checkCode = {'1', '0', 'X', '9', '8', '7', '6', '5', '4', '3', '2'};
+
+        int sum = 0;
+        for (int i = 0; i < 17; i++) {
+            sum += (idCard.charAt(i) - '0') * weightFactor[i];
+        }
+
+        // 计算校验码
+        char code = checkCode[sum % 11];
+        // 比较校验码(不区分大小写)
+        return Character.toUpperCase(idCard.charAt(17)) == code;
+    }
+    /**
+     * 验证手机号格式是否正确
+     * @param phoneNumber 手机号
+     * @return true-格式正确, false-格式错误
+     */
+    private boolean isValidPhoneNumber(String phoneNumber) {
+        // 1. 非空校验
+        if (phoneNumber == null || phoneNumber.isEmpty()) {
+            return false;
+        }
+
+        // 2. 长度校验
+        if (phoneNumber.length() != 11) {
+            return false;
+        }
+
+        // 3. 正则表达式校验
+        // 目前支持的号段:
+        // 移动: 134-139, 147, 150-152, 157-159, 178, 182-184, 187-188, 198
+        // 联通: 130-132, 145, 155-156, 166, 175-176, 185-186
+        // 电信: 133, 149, 153, 173, 177, 180-181, 189, 199
+        // 虚拟运营商: 170
+        String regex = "^1(3[0-9]|4[57]|5[0-35-9]|6[6]|7[035-8]|8[0-9]|9[89])\\d{8}$";
+
+        return phoneNumber.matches(regex);
+    }
 
 }
