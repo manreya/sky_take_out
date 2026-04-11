@@ -1,5 +1,7 @@
 package com.sky.service.impl;
 
+import com.github.pagehelper.Page;
+import com.github.pagehelper.PageHelper;
 import com.sky.constant.MessageConstant;
 import com.sky.constant.StatusConstant;
 import com.sky.context.BaseContext;
@@ -10,6 +12,7 @@ import com.sky.exception.AccountLockedException;
 import com.sky.exception.AccountNotFoundException;
 import com.sky.exception.PasswordErrorException;
 import com.sky.mapper.EmployeeMapper;
+import com.sky.result.PageResult;
 import com.sky.service.EmployeeService;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
@@ -82,5 +85,16 @@ public class EmployeeServiceImpl implements EmployeeService {
 
         employeeMapper.add(employee);
     }
+
+    @Override
+    public PageResult pageQuery(Integer page, Integer pageSize, String name) {
+        //1，设置查询的起始索引和每页记录数
+        PageHelper.startPage(page, pageSize);
+        //2，执行查询
+        Page<Employee> p = employeeMapper.pageQuery(name);
+
+        return new PageResult( p.getTotal(), p.getResult());
+    }
+
 
 }
